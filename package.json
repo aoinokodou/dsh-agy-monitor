@@ -1,0 +1,8 @@
+{
+  "name":"dsh-agy-monitor", "version":"1.2.0", "type":"module", "private":true,
+  "description":"AGY Monitor · 顶部分组快览与右栏详情，运行中任务优先，组内按启动时间倒序",
+  "main":"./index.js", "exports":{".":"./index.js","./client":"./client.js","./icon":"./icon.svg","./package.json":"./package.json"},
+  "files":["index.js","client.js","cordis.patch.yml","icon.svg","README.md","CHANGELOG.md"],
+  "scripts":{"build":"node build.mjs","test":"node --test"},
+  "dsh":{"bundle":{"patch":"./cordis.patch.yml"},"client":{"platform":"web","immediately":true,"inject":["@deepseek-ai/dsh-api-job-controller","@deepseek-ai/dsh-client-ui-sidebar-right","@deepseek-ai/dsh-client-locale"]}}
+}
