@@ -1,11 +1,15 @@
-# AGY Monitor 1.2
+# AGY Worker：无头委派 AGY，Monitor 可选观察
 
-面向 DSH 0.2.2-rc.5 的纯客户端插件，在原生右栏、guide 和对话顶部只读展示当前会话的 AGY 后台作业。
+**AGY Worker 是核心，可独立于 Monitor 使用。** 在 DSH 中明确点名委派后，技能通过本机 Google 官方 `agy` CLI 无头执行任务，使用已登录 AGY 账号的可用额度；可用性和消耗以账号、所选模型及服务端规则为准，并非免费或无限。DSH 主线程仍有自身用量，Monitor 不发起模型请求。
 
-`node ...run-agy.mjs` 后台作业 → Jobs 缓冲 → `watchAgy` → 解析 → 右栏与顶部入口
+**AGY Monitor 是可选的只读观察层**：面向 DSH 0.2.2-rc.5 的纯客户端插件，在原生右栏、guide 和对话顶部展示当前会话的 AGY 后台作业；不安装 Monitor 也能使用 Worker。
+
+`DSH 明确委派` → `run-agy.mjs` → 本机 `agy` 无头执行 → 结果回传；可选：当前会话后台作业 → Jobs 缓冲 → `watchAgy` → 右栏与顶部入口
 
 | 文件路径 | 核心职责 | 关键暴露 | 上下游关联 |
 | --- | --- | --- | --- |
+| `skills/agy-worker/SKILL.md` | 按需委派规范 | `agy-worker` | DSH → 包装脚本 |
+| `skills/agy-worker/run-agy.mjs` | 无头调用、进度和看门狗 | Node.js 脚本 | 包装脚本 → 本机 AGY CLI |
 | `monitor.js` | 筛选并观察当前会话作业 | `watchAgy` | Jobs 状态 → 解析器 |
 | `parser.js` | 解析包装脚本输出 | `parseAgy` | 作业缓冲 → 面板数据 |
 | `panel.js` | 原生右栏和 guide 界面 | 客户端插件 | 面板数据 → DSH 界面 |
@@ -14,7 +18,17 @@
 | `parser.test.mjs` | 解析器测试 | Node 测试 | 校验解析行为 |
 | `monitor.test.mjs` | 监控逻辑测试 | Node 测试 | 校验作业观察行为 |
 
-## 使用
+## 委派示例
+
+安装技能后，在 DSH 对话中明确提出，例如：
+
+> 用 agy-worker 检查我授权的项目目录中的 README，列出文档缺项；只读，不要修改文件。
+
+> 派 AGY 在指定工作目录实现已确认的功能，只允许修改我列出的文件，完成后报告测试结果。
+
+提供真实的工作目录、任务目标与允许的文件范围；AGY 不自动继承 DSH 会话历史。DSH 负责交接和验收。单独提及 AGY 或询问进度不会自动触发技能。
+
+## 可选 Monitor 使用
 
 保留原生右侧栏和 guide；对话顶部“后台任务”右侧入口在当前会话无 AGY 作业时隐藏。顶部简览采用原生风格的紧凑单行作业，按运行中、已结束分组并可折叠；展开单行可查看 AGY 详情，亦可跳转至完整右栏。未完成作业优先，组内按启动时间从新到旧排列。界面适配主题，背景不透出对话文字；不新增清空或停止功能。
 
@@ -42,9 +56,9 @@ node build.mjs --check
 
 ### 前提
 
-需要 Node.js、兼容的 DSH（目标版本为 0.2.2-rc.5），以及已安装、可在 PATH 中调用并由用户自行配置的官方 `agy` CLI。插件本身无需凭据或额外服务；技能的实际 AGY 功能和权限取决于 CLI 环境。仅安装插件不会启动 AGY。
+需要 Node.js，以及已安装、可在 PATH 中调用并由使用者自行登录和配置的 Google 官方 `agy` CLI。Worker 与 CLI 可独立于 Monitor 使用；在 DSH 中使用技能或 Monitor 则需要 DSH，Monitor 的目标版本为 0.2.2-rc.5。插件本身无需凭据或额外服务；技能的实际 AGY 功能、账号额度和权限取决于 CLI 环境及服务端规则。仅安装插件不会启动 AGY。
 
-### 获取与安装插件
+### 获取仓库与安装可选插件
 
 ```powershell
 git clone https://github.com/aoinokodou/dsh-agy-monitor.git
@@ -58,6 +72,8 @@ git clone https://github.com/aoinokodou/dsh-agy-monitor.git
 
 ```powershell
 node ./skills/agy-worker/run-agy.mjs --prompt "<任务说明>" --cwd "<工作目录>"
+# 使用上次输出的明确 conversation_id 续会；长提示词也可放在 UTF-8 文件中
+node ./skills/agy-worker/run-agy.mjs --prompt-file "<提示词文件>" --resume "<conversation_id>" --cwd "<工作目录>"
 ```
 
 外部终端手动运行的作业不会出现在 DSH 会话的面板；要显示在当前会话面板中，应在该会话通过 DSH 管理的后台作业启动。独立子 Agent 的作业也不会在父会话面板显示。
