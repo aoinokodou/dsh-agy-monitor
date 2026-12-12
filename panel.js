@@ -181,6 +181,12 @@ function createPlugin(React) {
 .agyh-button { font:12px/18px inherit; font-family:inherit; font-size:12px; line-height:18px; display:inline-flex; align-items:center; gap:4px; min-height:28px; padding:3px 2px; color:var(--dsw-alias-label-tertiary,#888); background:transparent; border:0; border-radius:var(--dsw-radius-sm,5px); cursor:pointer; white-space:nowrap }
 .agyh-button:hover,.agyh-button[aria-expanded=true] { color:var(--dsw-alias-label-secondary,#777); background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.08)) }
 .agyh-button:focus-visible,.agyh-pop button:focus-visible { outline:2px solid #8a7de8; outline-offset:1px }
+@container (max-width: 460px) {
+  .agyh-button { box-sizing:border-box; width:28px; height:28px; padding:0; justify-content:center; color:var(--dsw-alias-label-secondary,#888) }
+  .agyh-button .agyh-label { display:none }
+  .agyh-button svg { width:15px; height:15px }
+  .agyh-button:active { background:var(--dsw-alias-interactive-bg-active,rgba(128,128,128,.12)) }
+}
 .agyh-pop[popover] { --agyh-surface:#edf3f8; --agyh-text:#485462; --agyh-muted:#87929d; --agyh-border:#d9e3ec; position:fixed; inset:auto; margin:0; padding:0; overflow:auto; box-sizing:border-box; border:1px solid var(--dsw-alias-border-l1,#ddd); border-radius:12px; background:var(--agyh-surface); color:var(--agyh-text); box-shadow:var(--dsw-elevation-prominent,0 12px 36px #0003); font:12px/1.45 system-ui,sans-serif }
 body[data-ds-dark-theme] .agyh-pop[popover] { --agyh-surface:#252630; --agyh-text:#eeeef3; --agyh-muted:#b1b1bd; --agyh-border:#454650 }
 .agyh-pop * { box-sizing:border-box }
@@ -210,7 +216,7 @@ body[data-ds-dark-theme] .agyh-pop[popover] { --agyh-surface:#252630; --agyh-tex
 `),
           h('button', { ref: button, type: 'button', className: 'agyh-button', 'data-agy-header': '', 'aria-label': `${cards.length} ${translate('jobCount')} · ${counts}`, 'aria-haspopup': 'dialog', 'aria-expanded': open, onPointerEnter: event => { if (event.pointerType === 'mouse') { cancelLeave(); setOpen(true); } }, onPointerLeave: event => { if (event.pointerType === 'mouse') leave(); }, onClick: () => { cancelLeave(); if (pinned) close(); else { setPinned(true); setOpen(true); } } }, h('svg', { 'aria-hidden': true, width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3 },
             h('path', { d: 'M2.5 4.5 8 1.8l5.5 2.7L8 7.2 2.5 4.5Zm0 3L8 10.2l5.5-2.7M2.5 10.5 8 13.2l5.5-2.7', strokeLinejoin: 'round' })),
-          h('span', null, cards.length, ' ', translate('jobCount'))),
+          h('span', { className: 'agyh-label', 'data-agy-header-label': '' }, cards.length, ' ', translate('jobCount'))),
           h('div', { ref: node => { popup.current = node; if (node) node.setAttribute('popover', 'manual'); }, className: 'agyh-pop', 'data-agy-popover': '', role: 'dialog', 'aria-label': translate('summary'), onPointerEnter: cancelLeave, onPointerLeave: event => { if (event.pointerType === 'mouse') leave(); } },
             h('div', { className: 'agyh-groups' },
               h(JobGroup, { name: 'running', title: translate('running'), cards: cards.filter(card => card.status === 'running' || card.status === 'stopping'), now, t: translate, openPanel: () => { close(); ctx.sidebarRight.openTab('agy-monitor'); } }),
