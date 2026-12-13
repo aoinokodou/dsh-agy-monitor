@@ -5,7 +5,7 @@ import { watchAgy } from './monitor.js';
 
 const start = '[00:00] run-agy 启动 cwd=D:\\secret resume=(新会话) idle=180s max=disabled skipPermissions=false';
 const done = `${start}\n[00:02] tool ACTIVE: read_file\n================ AGY 运行汇总 ================\nconversation_id : abc\nstatus          : SUCCESS\nexit_reason     : OK\nagy_exit_code   : 0\nduration        : 2.03s（agy 自报 1.90s）\nusage           : total_tokens=10\n----------------------------------------------\nresponse:\nhello\n==============================================\n`;
-const row = (id, extra = {}) => ({ id, owner: 's1', label: `node 'D:\\deepseek harness\\run-agy.mjs' --prompt secret`, status: 'running', startedAt: 100000, ...extra });
+const row = (id, extra = {}) => ({ id, owner: 's1', label: `node 'D:\\example folder\\run-agy.mjs' --prompt secret`, status: 'running', startedAt: 100000, ...extra });
 function harness(initial = []) {
   let snap = { rows: { s1: initial }, observed: {} }; const listeners = new Set(); const calls = []; const releases = [];
   const notify = () => { for (const fn of [...listeners]) fn(); };
