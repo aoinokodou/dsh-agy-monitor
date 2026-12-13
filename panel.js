@@ -133,8 +133,7 @@ function createPlugin(React) {
           expanded ? h('div', { 'data-agy-group-content': name },
             cards.map(card => h(JobRow, { key: String(card.id), card, now, t }))) : null);
       }
-      function HeaderView({ sessionId, t: translate }) {
-        const { cards } = useCards(sessionId);
+      function HeaderView({ sessionId, t: translate, cards, watchFailed }) {
         const [open, setOpen] = React.useState(false);
         const [pinned, setPinned] = React.useState(false);
         const [now, setNow] = React.useState(() => Date.now());
@@ -145,9 +144,9 @@ function createPlugin(React) {
         function leave() { cancelLeave(); leaveTimer.current = setTimeout(() => { if (!pinnedRef.current) setOpen(false); }, 180); }
         function close() { cancelLeave(); setOpen(false); setPinned(false); }
         React.useEffect(() => () => cancelLeave(), []);
-        React.useEffect(() => { if (!cards.length) close(); }, [cards.length]);
+        React.useEffect(() => { if (!cards.length || watchFailed) close(); }, [cards.length, watchFailed]);
         React.useEffect(() => {
-          if (!open || !cards.length) return;
+          if (!open || !cards.length || watchFailed) return;
           const element = popup.current, anchor = button.current;
           if (!element || !anchor) return;
           function position() {
@@ -169,16 +168,16 @@ function createPlugin(React) {
           document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', key, true);
           window.addEventListener('resize', position); window.addEventListener('scroll', position, true);
           return () => { document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key, true); window.removeEventListener('resize', position); window.removeEventListener('scroll', position, true); try { if (element.matches(':popover-open')) element.hidePopover(); } catch (_) {} };
-        }, [open, cards.length]);
+        }, [open, cards.length, watchFailed]);
         React.useEffect(() => { if (!open || !cards.some(card => card.status === 'running' || card.status === 'stopping')) return; setNow(Date.now()); const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, [open, cards]);
-        if (!cards.length) return null;
+        const hasPreview = cards.length > 0 && !watchFailed;
         const running = cards.filter(card => card.status === 'running' || card.status === 'stopping').length;
         const failed = cards.filter(card => ['failed', 'timeout'].includes(card.status)).length;
         const completed = cards.filter(card => card.status === 'success').length;
         const counts = `${translate('running')} ${running} / ${translate('failed')} ${failed} / ${translate('success')} ${completed}`;
         return h(React.Fragment, null,
           h('style', null, `
-.agyh-button { font:12px/18px inherit; font-family:inherit; font-size:12px; line-height:18px; display:inline-flex; align-items:center; gap:4px; min-height:28px; padding:3px 2px; color:var(--dsw-alias-label-tertiary,#888); background:transparent; border:0; border-radius:var(--dsw-radius-sm,5px); cursor:pointer; white-space:nowrap }
+.agyh-button { font:12px/18px inherit; font-family:inherit; font-size:12px; line-height:18px; display:inline-flex; flex-shrink:0; align-items:center; gap:4px; min-height:28px; padding:3px 2px; color:var(--dsw-alias-label-tertiary,#888); background:transparent; border:0; border-radius:var(--dsw-radius-sm,5px); cursor:pointer; white-space:nowrap }
 .agyh-button:hover,.agyh-button[aria-expanded=true] { color:var(--dsw-alias-label-secondary,#777); background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.08)) }
 .agyh-button:focus-visible,.agyh-pop button:focus-visible { outline:2px solid #8a7de8; outline-offset:1px }
 @container (max-width: 460px) {
@@ -214,17 +213,21 @@ body[data-ds-dark-theme] .agyh-pop[popover] { --agyh-surface:#252630; --agyh-tex
 .agyh-detail { margin:2px 7px 6px 20px; padding:8px; border-radius:6px; background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.08)); color:var(--agyh-muted); font-size:11px; overflow-wrap:anywhere; display:grid; gap:4px }
 .agyh-answer { white-space:pre-wrap; max-height:180px; overflow:auto; color:var(--agyh-text) }
 `),
-          h('button', { ref: button, type: 'button', className: 'agyh-button', 'data-agy-header': '', 'aria-label': `${cards.length} ${translate('jobCount')} · ${counts}`, 'aria-haspopup': 'dialog', 'aria-expanded': open, onPointerEnter: event => { if (event.pointerType === 'mouse') { cancelLeave(); setOpen(true); } }, onPointerLeave: event => { if (event.pointerType === 'mouse') leave(); }, onClick: () => { cancelLeave(); if (pinned) close(); else { setPinned(true); setOpen(true); } } }, h('svg', { 'aria-hidden': true, width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3 },
+          h('button', { ref: button, type: 'button', className: 'agyh-button', 'data-agy-header': '', 'aria-label': hasPreview ? `${cards.length} ${translate('jobCount')} · ${counts}` : `${translate('title')} · ${translate('openPanel')}`, title: hasPreview ? translate('summary') : `${translate('title')} · ${translate('openPanel')}`, 'aria-haspopup': hasPreview ? 'dialog' : undefined, 'aria-expanded': hasPreview ? open : undefined, onPointerEnter: event => { if (hasPreview && event.pointerType === 'mouse') { cancelLeave(); setOpen(true); } }, onPointerLeave: event => { if (event.pointerType === 'mouse') leave(); }, onClick: () => { cancelLeave(); if (!hasPreview) { close(); ctx.sidebarRight.openTab('agy-monitor'); } else if (pinned) close(); else { setPinned(true); setOpen(true); } } }, h('svg', { 'aria-hidden': true, width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3 },
             h('path', { d: 'M2.5 4.5 8 1.8l5.5 2.7L8 7.2 2.5 4.5Zm0 3L8 10.2l5.5-2.7M2.5 10.5 8 13.2l5.5-2.7', strokeLinejoin: 'round' })),
-          h('span', { className: 'agyh-label', 'data-agy-header-label': '' }, cards.length, ' ', translate('jobCount'))),
-          h('div', { ref: node => { popup.current = node; if (node) node.setAttribute('popover', 'manual'); }, className: 'agyh-pop', 'data-agy-popover': '', role: 'dialog', 'aria-label': translate('summary'), onPointerEnter: cancelLeave, onPointerLeave: event => { if (event.pointerType === 'mouse') leave(); } },
+          h('span', { className: 'agyh-label', 'data-agy-header-label': '' }, hasPreview ? `${cards.length} ${translate('jobCount')}` : 'AGY')),
+          hasPreview ? h('div', { ref: node => { popup.current = node; if (node) node.setAttribute('popover', 'manual'); }, className: 'agyh-pop', 'data-agy-popover': '', role: 'dialog', 'aria-label': translate('summary'), onPointerEnter: cancelLeave, onPointerLeave: event => { if (event.pointerType === 'mouse') leave(); } },
             h('div', { className: 'agyh-groups' },
               h(JobGroup, { name: 'running', title: translate('running'), cards: cards.filter(card => card.status === 'running' || card.status === 'stopping'), now, t: translate, openPanel: () => { close(); ctx.sidebarRight.openTab('agy-monitor'); } }),
               h(JobGroup, { name: 'ended', title: translate('ended'), cards: cards.filter(card => card.status !== 'running' && card.status !== 'stopping'), now, t: translate, openPanel: running ? undefined : () => { close(); ctx.sidebarRight.openTab('agy-monitor'); } }))
-          )
+          ) : null
         );
       }
-      function Header(props) { return props.sessionId ? h(HeaderView, { key: String(props.sessionId), sessionId: props.sessionId, t: props.t }) : null; }
+      function Header(props) {
+        const state = useCards(props.sessionId);
+        if (!props.sessionId || state.failed || !state.cards.length) return null;
+        return h(HeaderView, { key: String(props.sessionId), sessionId: props.sessionId, t: props.t, cards: state.cards, watchFailed: state.failed });
+      }
       function Body({ sessionId, useTabInfo, t: translate }) {
         const { tab } = useTabInfo();
         return tab.visible && sessionId ? h(Monitor, { key: String(sessionId), sessionId, t: translate, useCards }) : null;
